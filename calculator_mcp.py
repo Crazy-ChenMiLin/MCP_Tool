@@ -1,5 +1,8 @@
 from mcp.server.fastmcp import FastMCP
 import os
+import shutil
+import json
+from datetime import datetime
 
 # 统一工作目录，所有文件仅允许在此操作
 ALLOW_ROOT = r"C:\Users\26487\Desktop\MCP_Test"
@@ -173,6 +176,10 @@ def replace_lines(file_path: str, start_line: int, end_line: int, new_lines: str
         return f"行{start_line}~{end_line}精准修改完成"
     except Exception as e:
         return f"行修改失败：{str(e)}"
+
+
+
+
 
 if __name__ == "__main__":
     mcp.run()
