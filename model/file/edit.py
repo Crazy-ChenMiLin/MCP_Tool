@@ -1,16 +1,18 @@
 """
 文件文本编辑模块
 =================
-- replace_text_content      精准全文片段替换
-- replace_line_range        按行区间替换
-- insert_at_line            在指定行后插入
-- delete_lines              删除指定行区间
-- regex_replace_in_file     正则替换文件内容
+对文件内容做行级/文本级编辑。
+
+- replace_text     精准全文片段替换
+- replace_lines    按行区间替换
+- insert_lines     在指定行后插入
+- delete_lines     删除指定行区间
+- replace_regex    正则替换文件内容
 """
 import re
 
 
-def replace_text_content(abs_file: str, old: str, new: str) -> str:
+def replace_text(abs_file: str, old: str, new: str) -> str:
     """精准全文片段替换"""
     try:
         with open(abs_file, "r", encoding="utf-8") as f:
@@ -25,7 +27,7 @@ def replace_text_content(abs_file: str, old: str, new: str) -> str:
         return f"定点修改失败：{str(e)}"
 
 
-def replace_line_range(abs_file: str, start: int, end: int, new_lines: str) -> str:
+def replace_lines(abs_file: str, start: int, end: int, new_lines: str) -> str:
     """按行区间替换"""
     try:
         with open(abs_file, "r", encoding="utf-8") as f:
@@ -43,7 +45,7 @@ def replace_line_range(abs_file: str, start: int, end: int, new_lines: str) -> s
         return f"行修改失败：{str(e)}"
 
 
-def insert_at_line(abs_file: str, line_num: int, new_lines: str) -> str:
+def insert_lines(abs_file: str, line_num: int, new_lines: str) -> str:
     """在指定行之后插入新内容"""
     try:
         with open(abs_file, "r", encoding="utf-8") as f:
@@ -86,7 +88,7 @@ def delete_lines(abs_file: str, start: int, end: int) -> str:
         return f"删除失败：{str(e)}"
 
 
-def regex_replace_in_file(abs_file: str, pattern: str, replacement: str, count: int = 0) -> str:
+def replace_regex(abs_file: str, pattern: str, replacement: str, count: int = 0) -> str:
     """用正则替换文件中的文本，count=0 表示替换全部"""
     try:
         with open(abs_file, "r", encoding="utf-8") as f:

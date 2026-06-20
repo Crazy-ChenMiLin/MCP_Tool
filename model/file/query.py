@@ -1,51 +1,17 @@
 """
-文件读取操作模块
-=================
-- list_dir          列出目录内容
-- search_file       递归搜索文件名
-- read_text         读取文本文件
-- get_file_info     获取文件详细信息
-- get_file_tree     生成目录树
+文件查询/统计模块
+===================
+只读查询，不改文件。从原 file_read.py 拆出。
+
+- get_info    文件详情（大小、类型、时间、行数）
+- get_tree    目录树结构
+- get_stats   目录统计报告
 """
 import os
 from datetime import datetime
 
 
-def list_dir(abs_dir: str) -> str:
-    """列出目录内容，返回格式化文本"""
-    entries = os.listdir(abs_dir)
-    res = []
-    for name in entries:
-        full = os.path.join(abs_dir, name)
-        if os.path.isdir(full):
-            res.append(f"[文件夹] {name}")
-        else:
-            res.append(f"[文件] {name}")
-    return "\n".join(res) if res else "文件夹为空"
-
-
-def search_file(abs_root: str, keyword: str) -> str:
-    """递归搜索文件"""
-    match_files = []
-    for dirname, _, filenames in os.walk(abs_root):
-        for fname in filenames:
-            if keyword in fname:
-                match_files.append(os.path.join(dirname, fname))
-    return "匹配文件：\n" + "\n".join(match_files) if match_files else "无匹配文件"
-
-
-def read_text(abs_file: str) -> str:
-    """读取文本文件"""
-    try:
-        with open(abs_file, "r", encoding="utf-8") as f:
-            return f.read()
-    except FileNotFoundError:
-        return "文件不存在"
-    except Exception as e:
-        return f"读取失败：{str(e)}"
-
-
-def get_file_info(abs_path: str) -> str:
+def get_info(abs_path: str) -> str:
     """获取文件详细信息（大小、类型、时间等）"""
     try:
         stat = os.stat(abs_path)
@@ -75,7 +41,7 @@ def get_file_info(abs_path: str) -> str:
         return f"获取信息失败：{str(e)}"
 
 
-def get_file_tree(abs_dir: str, max_depth: int = 3) -> str:
+def get_tree(abs_dir: str, max_depth: int = 3) -> str:
     """生成目录树结构文本"""
     def walk(current, prefix="", depth=0):
         if depth > max_depth:
@@ -105,3 +71,46 @@ def get_file_tree(abs_dir: str, max_depth: int = 3) -> str:
         return f"📂 {root_name}/\n" + "\n".join(tree)
     except Exception as e:
         return f"生成目录树失败：{str(e)}"
+
+
+def get_stats(abs_root: str) -> str:
+    """统计目录下文件信息（总大小、文件数、按类型分布）"""
+    total_size = 0
+    file_count = 0
+    dir_count = 0
+    ext_counts = {}
+
+    for dirname, dirnames, filenames in os.walk(abs_root):
+        dir_count += len(dirnames)
+        file_count += len(filenames)
+        for fname in filenames:
+            fpath = os.path.join(dirname, fname)
+            try:
+                size = os.path.getsize(fpath)
+                total_size += size
+                ext = os.path.splitext(fname)[1].lower() or "(无后缀)"
+                ext_counts[ext] = ext_counts.get(ext, 0) + 1
+            except OSError:
+                continue
+
+    def fmt_size(b):
+        if b >= 1024 ** 3:
+            return f"{b / 1024 ** 3:.2f} GB"
+        elif b >= 1024 ** 2:
+            return f"{b / 1024 ** 2:.2f} MB"
+        else:
+            return f"{b / 1024:.2f} KB"
+
+    summary = (
+        f"📊 目录统计报告\n"
+        f"{'='*40}\n"
+        f"总文件数：{file_count}\n"
+        f"总文件夹数：{dir_count}\n"
+        f"总大小：{fmt_size(total_size)}\n\n"
+        f"📁 文件类型分布：\n"
+    )
+    for ext, count in sorted(ext_counts.items(), key=lambda x: -x[1])[:20]:
+        bar = "█" * min(count // 5, 30)
+        summary += f"  {ext or '(无后缀)':<12s} {count:>5d}  {bar}\n"
+
+    return summary

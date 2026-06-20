@@ -1,74 +1,52 @@
 """
-Model 层 — 纯业务逻辑（无 MCP 依赖，可单独单元测试）
+业务层（model/）— 纯业务逻辑，无 MCP 依赖，可单独单元测试
 
-子模块索引
-==========
-file_read.py    — 读取操作：list_dir, search_file, read_text, get_file_info, get_file_tree
-file_write.py   — 写入操作：write_full, append_text, make_dir
-file_manage.py  — 管理操作：delete_file, move_file, copy_file
-file_search.py  — 搜索操作：grep_in_files, regex_search_files, get_file_stats
-file_edit.py    — 编辑操作：replace_text_content, replace_line_range, insert_at_line, delete_lines, regex_replace_in_file
-calc_ops.py     — 计算操作：add, multiply
+板块子包索引
+============================
+model/file/    — 文件板块（读写/管理/查询/搜索/编辑，共 16 个函数）
+model/calc/    — 计算板块（add, multiply）
+model/screen/  — 视觉板块（截图/窗口/鼠标/OCR，共 4 个函数）
+model/input/   — 输入板块（鼠标/键盘，共 5 个函数）
 
-统一 re-export，外部只需 from model import xxx 即可调用
+统一 re-export，外部只需 from model import xxx 即可调用。
+新增板块只需建一个子包，在这里加一行 re-export。
 """
 
-# 读取类
-from model.file_read import (
-    list_dir,
-    search_file,
-    read_text,
-    get_file_info,
-    get_file_tree,
+# 文件板块
+from model.file import (
+    read_text, write_text, append_text,
+    list_dir, make_dir, delete_path, move_path, copy_path,
+    get_info, get_tree, get_stats,
+    search_by_name, search_by_content, search_by_regex,
+    replace_text, replace_lines, insert_lines, delete_lines, replace_regex,
 )
 
-# 写入类
-from model.file_write import (
-    write_full,
-    append_text,
-    make_dir,
+# 计算板块
+from model.calc import (
+    add, multiply,
 )
 
-# 管理类
-from model.file_manage import (
-    delete_file,
-    move_file,
-    copy_file,
+# 视觉板块
+from model.screen import (
+    take_screenshot, get_active_window_info, get_mouse_position, ocr_screen_region,
 )
 
-# 搜索类
-from model.file_search import (
-    grep_in_files,
-    regex_search_files,
-    get_file_stats,
-)
-
-# 编辑类
-from model.file_edit import (
-    replace_text_content,
-    replace_line_range,
-    insert_at_line,
-    delete_lines,
-    regex_replace_in_file,
-)
-
-# 计算类
-from model.calc_ops import (
-    add,
-    multiply,
+# 输入板块
+from model.input import (
+    mouse_move, mouse_click, mouse_scroll, keyboard_type, keyboard_press,
 )
 
 __all__ = [
-    # file_read
-    "list_dir", "search_file", "read_text", "get_file_info", "get_file_tree",
-    # file_write
-    "write_full", "append_text", "make_dir",
-    # file_manage
-    "delete_file", "move_file", "copy_file",
-    # file_search
-    "grep_in_files", "regex_search_files", "get_file_stats",
-    # file_edit
-    "replace_text_content", "replace_line_range", "insert_at_line", "delete_lines", "regex_replace_in_file",
-    # calc_ops
+    # file 板块
+    "read_text", "write_text", "append_text",
+    "list_dir", "make_dir", "delete_path", "move_path", "copy_path",
+    "get_info", "get_tree", "get_stats",
+    "search_by_name", "search_by_content", "search_by_regex",
+    "replace_text", "replace_lines", "insert_lines", "delete_lines", "replace_regex",
+    # calc 板块
     "add", "multiply",
+    # screen 板块
+    "take_screenshot", "get_active_window_info", "get_mouse_position", "ocr_screen_region",
+    # input 板块
+    "mouse_move", "mouse_click", "mouse_scroll", "keyboard_type", "keyboard_press",
 ]

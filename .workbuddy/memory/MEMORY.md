@@ -1,50 +1,90 @@
 # MCP_V1_Python 项目记忆
 
 ## 项目概述
-Python MCP (Model Context Protocol) 文件服务项目，MVC 分层架构，按功能拆分模块。
+Python MCP (Model Context Protocol) 文件服务项目，MVC 分层架构，按板块分组子包。
 
-## 架构设计（MVC 分层 + 按功能拆模块）
+## 架构设计（板块子包结构 — model/ 与 view/ 1:1 映射）
 
 ```
 MCP_V1_Python/
-├── config/
-│   ├── __init__.py          # 包索引
-│   └── settings.py          # 全局配置、路径安全校验
-├── model/                    # Model 层：纯业务逻辑，无 MCP 依赖
-│   ├── __init__.py          # 统一 re-export 所有函数
-│   ├── file_read.py         # 读取：list_dir, search_file, read_text, get_file_info, get_file_tree
-│   ├── file_write.py        # 写入：write_full, append_text, make_dir
-│   ├── file_manage.py       # 管理：delete_file, move_file, copy_file
-│   ├── file_search.py       # 搜索：grep_in_files, regex_search_files, get_file_stats
-│   ├── file_edit.py         # 编辑：replace_text_content, replace_line_range, insert_at_line, delete_lines, regex_replace_in_file
-│   └── calc_ops.py          # 计算：add, multiply
-├── view/                     # View 层：MCP 协议接口
-│   ├── __init__.py          # re-export mcp 实例
-│   ├── server.py            # FastMCP 全局实例
-│   ├── file_tools.py        # 19 个文件工具注册
-│   └── calc_tools.py        # 2 个计算器工具注册
-└── main.py                   # 入口：init_workspace + import tools + mcp.run()
+├── config/                    # 配置层
+│   ├── __init__.py
+│   └── settings.py           # 全局配置、路径安全校验、屏幕/输入控制安全机制
+├── model/                     # 业务层：纯业务逻辑，无 MCP 依赖
+│   ├── __init__.py           # 统一 re-export 所有子包函数
+│   ├── file/                 # 文件板块包
+│   │   ├── __init__.py       # re-export file 板块 16 个函数
+│   │   ├── io.py             # 读写：read_text, write_text, append_text
+│   │   ├── ops.py            # 管理：list_dir, make_dir, delete_path, move_path, copy_path
+│   │   ├── query.py          # 查询：get_info, get_tree, get_stats
+│   │   ├── search.py         # 搜索：search_by_name, search_by_content, search_by_regex
+│   │   └── edit.py           # 编辑：replace_text, replace_lines, insert_lines, delete_lines, replace_regex
+│   ├── calc/                 # 计算板块包
+│   │   ├── __init__.py       # re-export calc 板块
+│   │   └── ops.py            # add, multiply
+│   ├── screen/               # 视觉板块包
+│   │   ├── __init__.py       # re-export screen 板块
+│   │   └── vision.py         # take_screenshot, get_active_window_info, get_mouse_position, ocr_screen_region
+│   └── input/                # 输入板块包
+│       ├── __init__.py       # re-export input 板块
+│       └── control.py        # mouse_move, mouse_click, mouse_scroll, keyboard_type, keyboard_press
+├── view/                      # 接口层：MCP 协议接口
+│   ├── __init__.py
+│   ├── server.py             # FastMCP 全局实例
+│   ├── file/                 # 文件板块工具
+│   │   ├── __init__.py
+│   │   └── tools.py          # 19 个文件工具注册
+│   ├── calc/                 # 计算板块工具
+│   │   ├── __init__.py
+│   │   └── tools.py          # 2 个计算器工具注册
+│   ├── screen/               # 视觉板块工具
+│   │   ├── __init__.py
+│   │   └── tools.py          # 4 个视觉感知工具注册（含 pyautogui 依赖探测）
+│   └── input/                # 输入板块工具
+│       ├── __init__.py
+│       └── tools.py          # 5 个输入控制工具注册（含 FAILSAFE/PAUSE 配置）
+└── main.py                    # 入口层：init_workspace + init_screen_dir + import tools + mcp.run()
 ```
 
 ## 运行环境（重要）
 - mcp 库 v1.28.0 安装在系统 Python 3.14.5（`C:/Python314/python.exe`）
 - managed Python 3.13.12 **未安装** mcp 库
 - 运行命令：`C:/Python314/python.exe main.py`
+- `mcp.list_tools()` 是异步方法，需 `asyncio.run()` 调用
+
+## 已安装第三方库
+- pyautogui 0.9.54（截图+鼠标+键盘）
+- Pillow 12.2.0（图像处理，pyautogui 自动拉取）
+- pytesseract 0.3.13（OCR 封装）
+- pywin32 312（win32gui/win32process 窗口信息）
 
 ## 工作目录约束
 - ALLOW_ROOT = `C:\Users\26487\Desktop\MCP_Test`
-- 所有文件操作限制在该目录内，safe_check_path() 做路径越权校验
+- SCREENSHOT_DIR = `{ALLOW_ROOT}/screenshots`（截图保存沙箱）
 
-## 已注册 MCP 工具（共 21 个）
+## 已注册 MCP 工具（共 30 个，命名规范：板块前缀 + 动作）
 
-**文件管理（7）：** list_directory, mkdir_dir, delete_file, move_file, copy_file, file_info, file_tree
-**文件读写（3）：** read_file, write_file, append_file
-**内容搜索（4）：** search_files, grep_in_files, regex_search, file_stats
-**文本修改（5）：** replace_text, replace_lines, insert_at_line, delete_lines, regex_replace
-**计算器（2）：** add, multiply
+**文件IO（3）：** file_read, file_write, file_append
+**文件管理（5）：** dir_list, dir_make, file_delete, file_move, file_copy
+**查询统计（3）：** file_info, dir_tree, dir_stats
+**内容搜索（3）：** search_name, search_content, search_regex
+**文本编辑（5）：** edit_replace, edit_lines, edit_insert, edit_delete, edit_regex
+**计算器（2）：** calc_add, calc_multiply
+**视觉感知（4）：** screen_capture, screen_window, screen_mouse, screen_ocr
+**输入控制（5）：** mouse_move, mouse_click, mouse_scroll, keyboard_type, keyboard_press
 
-## 扩展指南
-- 新增文件操作：在 model 对应功能模块加函数 → view/file_tools.py 加 @mcp.tool
+## 安全机制（屏幕/输入类）
+1. 主开关 ENABLE_SCREEN_INPUT=True（可整体禁用）
+2. pyautogui FAILSAFE=True（鼠标移角落紧急中止）+ PAUSE=0.1 限速
+3. BLOCKED_HOTKEYS 黑名单：Ctrl+Alt+Del / Ctrl+Shift+Esc / Win+L / Win+R / Alt+F4
+4. 参数校验：坐标范围、文本长度上限(5000)、截图路径沙箱
+
+## 扩展指南（子包结构）
+- 新增文件操作：在 model/file/ 对应子模块加函数 → model/file/__init__.py 加 re-export → view/file/tools.py 加 @mcp.tool
+- 新增功能板块（如网络板块）：
+  1. model/ 下新建子包（如 model/network/），内含 __init__.py + 功能模块
+  2. model/file/__init__.py 不用改，只在 model/__init__.py 加一行 `from model.network import ...`
+  3. view/ 下新建对应子包 view/network/，内含 __init__.py + tools.py
+  4. main.py 加一行 `import view.network.tools`
 - 注意：工具函数名和 Model 函数同名时需用 `as` 别名导入避免递归冲突
-- 新增功能类别：model 新建模块 → model/__init__.py 加 re-export → view 新建 tools 模块 → main.py 加 import
-- Model 层依赖：os, shutil, re, datetime
+- View 层新增板块需在 tools.py 顶部加依赖统一探测（try/except ImportError）
