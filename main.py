@@ -13,6 +13,7 @@ import view.file.tools      # noqa: F401 — 注册 19 个文件工具
 import view.calc.tools      # noqa: F401 — 注册 2 个计算工具
 import view.screen.tools    # noqa: F401 — 注册 4 个视觉感知工具
 import view.input.tools     # noqa: F401 — 注册 5 个输入控制工具
+import view.process.tools   # noqa: F401 — 注册 5 个进程管理工具
 
 if __name__ == "__main__":
     # 控制器：初始化全局资源

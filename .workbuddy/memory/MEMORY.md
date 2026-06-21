@@ -28,6 +28,9 @@ MCP_V1_Python/
 │   └── input/                # 输入板块包
 │       ├── __init__.py       # re-export input 板块
 │       └── control.py        # mouse_move, mouse_click, mouse_scroll, keyboard_type, keyboard_press
+│   └── process/              # 进程管理板块包（新增）
+│       ├── __init__.py       # re-export process 板块
+│       └── manager.py        # launch_app, list_processes, kill_process, open_url, open_file
 ├── view/                      # 接口层：MCP 协议接口
 │   ├── __init__.py
 │   ├── server.py             # FastMCP 全局实例
@@ -43,6 +46,9 @@ MCP_V1_Python/
 │   └── input/                # 输入板块工具
 │       ├── __init__.py
 │       └── tools.py          # 5 个输入控制工具注册（含 FAILSAFE/PAUSE 配置）
+│   └── process/              # 进程管理板块工具（新增）
+│       ├── __init__.py
+│       └── tools.py          # 5 个进程管理工具注册（含白名单+黑名单安全机制）
 └── main.py                    # 入口层：init_workspace + init_screen_dir + import tools + mcp.run()
 ```
 
@@ -62,7 +68,7 @@ MCP_V1_Python/
 - ALLOW_ROOT = `C:\Users\26487\Desktop\MCP_Test`
 - SCREENSHOT_DIR = `{ALLOW_ROOT}/screenshots`（截图保存沙箱）
 
-## 已注册 MCP 工具（共 30 个，命名规范：板块前缀 + 动作）
+## 已注册 MCP 工具（共 35 个，命名规范：板块前缀 + 动作）
 
 **文件IO（3）：** file_read, file_write, file_append
 **文件管理（5）：** dir_list, dir_make, file_delete, file_move, file_copy
@@ -72,12 +78,20 @@ MCP_V1_Python/
 **计算器（2）：** calc_add, calc_multiply
 **视觉感知（4）：** screen_capture, screen_window, screen_mouse, screen_ocr
 **输入控制（5）：** mouse_move, mouse_click, mouse_scroll, keyboard_type, keyboard_press
+**进程管理（5）：** app_launch, process_list, app_close, url_open, file_open
 
 ## 安全机制（屏幕/输入类）
 1. 主开关 ENABLE_SCREEN_INPUT=True（可整体禁用）
 2. pyautogui FAILSAFE=True（鼠标移角落紧急中止）+ PAUSE=0.1 限速
 3. BLOCKED_HOTKEYS 黑名单：Ctrl+Alt+Del / Ctrl+Shift+Esc / Win+L / Win+R / Alt+F4
 4. 参数校验：坐标范围、文本长度上限(5000)、截图路径沙箱
+
+## 安全机制（进程管理类）
+1. 启动白名单：20+ 常用程序可直接按名称启动（qq/wechat/vscode/notepad 等）
+2. 路径校验：路径启动必须检查文件存在且为 .exe/.bat/.cmd/.lnk
+3. 关键进程黑名单 PROTECTED_PROCESSES：system/svchost/winlogon/lsass 等禁止 kill
+4. file_open 受 safe_check_path 约束，只能打开工作目录内文件
+5. 依赖 psutil 推荐安装，未安装自动降级到 tasklist
 
 ## 扩展指南（子包结构）
 - 新增文件操作：在 model/file/ 对应子模块加函数 → model/file/__init__.py 加 re-export → view/file/tools.py 加 @mcp.tool
