@@ -1,10 +1,12 @@
 """
-屏幕视觉感知模块
+屏幕图像采集模块
 =================
+只管"截取屏幕信息"——截图、当前窗口、鼠标位置。
+OCR 文字识别在 ocr.py 模块。
+
 - take_screenshot         截屏（全屏/区域，返回 Base64 或保存文件）
 - get_active_window_info  当前焦点窗口信息（标题/句柄/PID/坐标）
 - get_mouse_position      当前鼠标坐标
-- ocr_screen_region       屏幕区域 OCR 文字识别
 """
 import base64
 import io
@@ -29,8 +31,11 @@ def take_screenshot(region=None, save_path=None) -> str:
 
 def get_active_window_info() -> str:
     """当前焦点窗口标题、句柄、PID、坐标、尺寸"""
-    import win32gui
-    import win32process
+    try:
+        import win32gui
+        import win32process
+    except ImportError:
+        return "获取窗口信息失败：pywin32 未安装或与当前 Python 版本不兼容（Python 3.14 可能需要升级 pywin32）"
     hwnd = win32gui.GetForegroundWindow()
     if not hwnd:
         return "未检测到活动窗口"
@@ -51,17 +56,3 @@ def get_mouse_position() -> str:
     import pyautogui
     x, y = pyautogui.position()
     return f"当前鼠标坐标：({x}, {y})"
-
-
-def ocr_screen_region(region=None, lang="chi_sim+eng") -> str:
-    """
-    屏幕区域 OCR 识别。
-    region: (left, top, width, height)，None 为全屏
-    lang: Tesseract 语言包，默认 chi_sim+eng
-    """
-    import pyautogui
-    import pytesseract
-    img = pyautogui.screenshot(region=region)
-    text = pytesseract.image_to_string(img, lang=lang)
-    text = text.strip()
-    return text if text else "未识别到文字"

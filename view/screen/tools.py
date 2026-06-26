@@ -1,7 +1,11 @@
 """
 视觉板块 MCP 工具模块
 ====================
-注册 4 个工具：screen_capture, screen_window, screen_mouse, screen_ocr
+注册 5 个工具：screen_capture, screen_window, screen_mouse, screen_ocr, screen_ocr_detail
+
+工具分组：
+- 图像采集：screen_capture, screen_window, screen_mouse
+- 文字识别：screen_ocr（纯文字）, screen_ocr_detail（带坐标，用于精准点击）
 
 安全机制：
 - 主开关 ENABLE_SCREEN_INPUT 统一拦截
@@ -52,6 +56,7 @@ from model.screen import (
     get_active_window_info as _get_active_window_info,
     get_mouse_position as _get_mouse_position,
     ocr_screen_region as _ocr_screen_region,
+    ocr_with_location as _ocr_with_location,
 )
 
 
@@ -100,7 +105,7 @@ def screen_mouse() -> str:
 def screen_ocr(x: int = None, y: int = None,
                width: int = None, height: int = None,
                lang: str = None) -> str:
-    """OCR 识别屏幕区域文字，默认全屏，lang 默认 chi_sim+eng"""
+    """OCR 识别屏幕区域文字，默认全屏，lang 默认 chi_sim+eng。只返回识别到的纯文字内容。"""
     if not _PYAUTOGUI_AVAILABLE:
         return _missing_dep()
     if not ENABLE_SCREEN_INPUT:
@@ -113,4 +118,46 @@ def screen_ocr(x: int = None, y: int = None,
     except FileNotFoundError:
         return "OCR 失败：未找到 Tesseract 可执行文件，请安装 Tesseract-OCR 并加入 PATH"
     except Exception as e:
+        return f"OCR 失败：{str(e)}"
+
+
+@mcp.tool()
+def screen_ocr_detail(x: int = None, y: int = None,
+                      width: int = None, height: int = None,
+                      lang: str = None,
+                      min_confidence: int = 30) -> str:
+    """
+    OCR 识别屏幕文字并返回每个词的坐标位置（用于精准点击）。
+
+    与 screen_ocr 的区别：本工具返回每个词的中心坐标、边界矩形、置信度。
+    拿到坐标后可直接传给 mouse_click(x, y) 点击对应文字。
+
+    输出格式示例：
+      [1] 文字="搜索" 中心=(120,45) 矩形=(80,30,160,60) 置信度=92
+      [2] 文字="发送" 中心=(300,400) 矩形=(280,390,320,410) 置信度=88
+
+    参数：
+    - x, y, width, height: 截图区域，全留空 = 全屏
+    - lang: Tesseract 语言包，默认 chi_sim+eng
+    - min_confidence: 置信度过滤（0-100），低于此值的词被丢弃，默认 30
+    """
+    if not _PYAUTOGUI_AVAILABLE:
+        return _missing_dep()
+    if not ENABLE_SCREEN_INPUT:
+        return _disabled()
+    ok, region = _validate_region(x, y, width, height)
+    if not ok:
+        return region
+    if not (0 <= min_confidence <= 100):
+        return "min_confidence 应在 0~100 之间"
+    try:
+        return _ocr_with_location(
+            region=region,
+            lang=lang or OCR_DEFAULT_LANG,
+            min_confidence=min_confidence,
+        )
+    except Exception as e:
+        msg = str(e).lower()
+        if "tesseract" in msg or "not installed" in msg or "path" in msg:
+            return "OCR 失败：未找到 Tesseract 可执行文件，请安装 Tesseract-OCR 并加入 PATH"
         return f"OCR 失败：{str(e)}"

@@ -1,7 +1,7 @@
 """
 进程管理 MCP 工具模块
 ====================
-注册 5 个进程/程序相关工具：app_launch, process_list, app_close, url_open, file_open
+注册 6 个进程/程序相关工具：app_launch, process_list, app_close, url_open, file_open, run_command
 
 功能：
 - app_launch     启动 QQ、微信等桌面应用程序
@@ -9,10 +9,12 @@
 - app_close      关闭指定应用程序
 - url_open       用默认浏览器打开链接
 - file_open      用系统默认程序打开文件
+- run_command    在工作目录下执行系统命令（支持管道、重定向等 Shell 特性）
 
 安全机制：
 - 启动程序：白名单机制（QQ/微信/VSCode 等）+ 路径合法性校验
 - 关闭进程：系统关键进程黑名单保护
+- 执行命令：黑白名单组合（危险命令拒绝、常用命令放行、灰区需确认）
 - 所有操作都有参数校验
 
 依赖：
@@ -25,6 +27,7 @@ from model.process import (
     kill_process as _kill_process,
     open_url as _open_url,
     open_file as _open_file,
+    run_command as _run_command,
 )
 
 
@@ -110,3 +113,30 @@ def file_open(file_path: str) -> str:
     if not ok:
         return data
     return _open_file(data)
+
+
+@mcp.tool()
+def run_command(command: str, timeout: int = 30) -> str:
+    """
+    在 MCP_Test 工作目录下执行系统命令。
+
+    支持 Shell 特性：管道（|）、重定向（> >>）、组合命令（&& || ;）等。
+    命令在 MCP_Test 目录下执行，无法越界操作其他目录。
+
+    安全策略（黑白名单组合）：
+    - 黑名单命令（rm/del/format/shutdown 等）→ 直接拒绝
+    - 白名单命令（python/pip/git/dir/echo 等）→ 直接执行
+    - 灰区命令（不在黑白名单中）→ 也会执行，但在 Agent 编排中会被标记为高风险需确认
+
+    参数：
+    - command: 要执行的命令字符串
+    - timeout: 超时秒数，默认 30 秒
+
+    示例：
+    - run_command("echo hello")                    → 输出 hello
+    - run_command("dir")                           → 列出工作目录内容
+    - run_command("python test.py")                → 运行 Python 脚本
+    - run_command("dir | findstr .py")             → 管道：只显示 .py 文件
+    - run_command("pip list")                      → 查看已安装的包
+    """
+    return _run_command(command, timeout)

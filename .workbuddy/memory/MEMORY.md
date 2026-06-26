@@ -23,8 +23,9 @@ MCP_V1_Python/
 │   │   ├── __init__.py       # re-export calc 板块
 │   │   └── ops.py            # add, multiply
 │   ├── screen/               # 视觉板块包
-│   │   ├── __init__.py       # re-export screen 板块
-│   │   └── vision.py         # take_screenshot, get_active_window_info, get_mouse_position, ocr_screen_region
+│   │   ├── __init__.py       # re-export screen 板块（5 个函数）
+│   │   ├── vision.py         # 图像采集：take_screenshot, get_active_window_info, get_mouse_position
+│   │   └── ocr.py            # 文字识别：ocr_screen_region, ocr_with_location（带坐标）
 │   └── input/                # 输入板块包
 │       ├── __init__.py       # re-export input 板块
 │       └── control.py        # mouse_move, mouse_click, mouse_scroll, keyboard_type, keyboard_press
@@ -57,6 +58,9 @@ MCP_V1_Python/
 - managed Python 3.13.12 **未安装** mcp 库
 - 运行命令：`C:/Python314/python.exe main.py`
 - `mcp.list_tools()` 是异步方法，需 `asyncio.run()` 调用
+- **Tesseract-OCR 5.4.0** 装在 `D:\Tesseract\tesseract.exe`，语言包在 `D:\Tesseract\tessdata\`
+- **chi_sim 中文语言包**已通过 jsdelivr CDN 补装（GitHub 直连国内不通）
+- 代码内 `config/settings.py` 的 `TESSERACT_CMD` 自动探测绝对路径，绕过 PATH 继承问题
 
 ## 已安装第三方库
 - pyautogui 0.9.54（截图+鼠标+键盘）
@@ -68,7 +72,7 @@ MCP_V1_Python/
 - ALLOW_ROOT = `C:\Users\26487\Desktop\MCP_Test`
 - SCREENSHOT_DIR = `{ALLOW_ROOT}/screenshots`（截图保存沙箱）
 
-## 已注册 MCP 工具（共 35 个，命名规范：板块前缀 + 动作）
+## 已注册 MCP 工具（共 36 个，命名规范：板块前缀 + 动作）
 
 **文件IO（3）：** file_read, file_write, file_append
 **文件管理（5）：** dir_list, dir_make, file_delete, file_move, file_copy
@@ -76,7 +80,7 @@ MCP_V1_Python/
 **内容搜索（3）：** search_name, search_content, search_regex
 **文本编辑（5）：** edit_replace, edit_lines, edit_insert, edit_delete, edit_regex
 **计算器（2）：** calc_add, calc_multiply
-**视觉感知（4）：** screen_capture, screen_window, screen_mouse, screen_ocr
+**视觉感知（5）：** screen_capture, screen_window, screen_mouse, screen_ocr, screen_ocr_detail
 **输入控制（5）：** mouse_move, mouse_click, mouse_scroll, keyboard_type, keyboard_press
 **进程管理（5）：** app_launch, process_list, app_close, url_open, file_open
 
@@ -85,6 +89,7 @@ MCP_V1_Python/
 2. pyautogui FAILSAFE=True（鼠标移角落紧急中止）+ PAUSE=0.1 限速
 3. BLOCKED_HOTKEYS 黑名单：Ctrl+Alt+Del / Ctrl+Shift+Esc / Win+L / Win+R / Alt+F4
 4. 参数校验：坐标范围、文本长度上限(5000)、截图路径沙箱
+5. **OCR 三层防御**：TESSERACT_CMD 自动探测绝对路径 + 显式设置 tesseract_cmd + 语言包缺失自动降级（OCR_LANG_AUTO_FALLBACK 开关）
 
 ## 安全机制（进程管理类）
 1. 启动白名单：20+ 常用程序可直接按名称启动（qq/wechat/vscode/notepad 等）

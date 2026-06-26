@@ -1,0 +1,35 @@
+# MCP_V1_Python 项目依赖
+# 安装命令（必须用装了 mcp 库的 Python 3.14.5）：
+#   C:/Python314/python.exe -m pip install -r requirements.txt
+
+# ========== 核心依赖 ==========
+# MCP 协议框架（项目运行必需）
+mcp==1.28.0
+
+# ========== 视觉感知板块（screen/） ==========
+# 截图 + 鼠标键盘控制
+pyautogui==0.9.54
+# 图像处理（pyautogui 自动依赖，单独列出方便锁版本）
+pillow==12.2.0
+# 剪贴板操作（pyautogui 自动依赖，keyboard_type 中文输入用）
+pyperclip==1.11.0
+# OCR 文字识别 Python 封装（screen_ocr / screen_ocr_detail）
+# 注意：还需单独安装 Tesseract-OCR 可执行文件，见下方说明
+pytesseract==0.3.13
+# Windows API（get_active_window_info 获取窗口标题/句柄/PID）
+pywin32==312
+
+# ========== 进程管理板块（process/）可选 ==========
+# 更好的进程查询/关闭能力，未安装会自动降级到 tasklist
+# psutil==6.0.0
+
+
+# ============================================================
+# 以下依赖不是 pip 包，需要单独安装：
+# ============================================================
+#
+# 1. Tesseract-OCR（screen_ocr / screen_ocr_detail 必需）
+#    - 下载页：https://github.com/UB-Mannheim/tesseract/wiki
+#    - 安装时勾选 Chinese (Simplified) 语言包
+#    - 安装后把 C:\Program Files\Tesseract-OCR 加入系统 PATH
+#    - 验证：tesseract --version

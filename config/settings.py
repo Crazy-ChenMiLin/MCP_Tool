@@ -1,4 +1,5 @@
 import os
+import shutil
 
 # 全局约束：仅允许操作该目录
 ALLOW_ROOT = r"C:\Users\26487\Desktop\MCP_Test"
@@ -50,6 +51,50 @@ KEYBOARD_TEXT_MAX = 5000
 OCR_DEFAULT_LANG = "chi_sim+eng"
 
 
+def _detect_tesseract_cmd() -> str:
+    """
+    自动探测 Tesseract 可执行文件绝对路径。
+    探测顺序：
+      1. 环境变量 TESSERACT_CMD（用户可强制覆盖）
+      2. 常见安装路径（D:\\Tesseract、C:\\Program Files\\Tesseract-OCR）
+      3. PATH 中的 tesseract（shutil.which 兜底）
+    返回：可执行文件路径字符串；找不到则返回 'tesseract'，让 pytesseract 自身报错
+    """
+    # 1. 环境变量强制覆盖
+    env_path = os.environ.get("TESSERACT_CMD")
+    if env_path and os.path.isfile(env_path):
+        return env_path
+
+    # 2. 常见 Windows 安装路径（按经验排序）
+    candidate_paths = [
+        r"D:\Tesseract\tesseract.exe",
+        r"D:\Tesseract-OCR\tesseract.exe",
+        r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+        r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+    ]
+    for p in candidate_paths:
+        if os.path.isfile(p):
+            return p
+
+    # 3. PATH 兜底
+    found = shutil.which("tesseract")
+    if found:
+        return found
+
+    # 实在找不到，返回默认让 pytesseract 报原始错误
+    return "tesseract"
+
+
+# Tesseract 可执行文件绝对路径（在 ocr.py 中显式赋给 pytesseract.pytesseract.tesseract_cmd）
+# 这样 MCP 服务由 IDE 启动时即使 PATH 没继承也能找到 Tesseract。
+TESSERACT_CMD = _detect_tesseract_cmd()
+
+# 当请求的 lang（如 chi_sim+eng）中某些语言包未安装时，是否自动降级到可用语言包。
+# True：自动剔除缺失语言包并继续识别（默认，体验好）
+# False：严格按 lang 报错（开发者排错用）
+OCR_LANG_AUTO_FALLBACK = True
+
+
 def init_screen_dir() -> None:
     """启动时创建截图保存目录"""
     os.makedirs(SCREENSHOT_DIR, exist_ok=True)
@@ -79,3 +124,26 @@ def safe_screenshot_path(filename: str) -> tuple[bool, str]:
         return False, "仅允许纯文件名，不可含路径分隔符"
     target = os.path.join(SCREENSHOT_DIR, filename)
     return safe_check_path(target)
+
+
+# ========== 命令执行配置 ==========
+# 白名单：这些命令直接放行，无需确认
+COMMAND_WHITELIST = frozenset({
+    "python", "pip", "git", "dir", "echo", "type", "cd",
+    "ls", "cat", "findstr", "where", "tree", "mkdir", "copy",
+    "node", "npm", "java", "javac", "mvn", "gradle",
+    "go", "cargo", "rustc", "gcc", "g++", "make", "cmake", "dotnet",
+})
+
+# 黑名单：这些命令绝对禁止执行
+COMMAND_BLACKLIST = frozenset({
+    "rm", "del", "rmdir", "rd", "format", "shutdown", "restart",
+    "taskkill", "kill", "mkfs", "dd", "diskpart", "reg",
+    "takeown", "icacls", "cipher",
+})
+
+# 默认超时秒数
+COMMAND_TIMEOUT = 30
+
+# 输出最大字符数（超过截断）
+COMMAND_MAX_OUTPUT = 10000
